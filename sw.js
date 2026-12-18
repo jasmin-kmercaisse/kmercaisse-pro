@@ -1,9 +1,15 @@
-const CACHE_NAME = 'kmercaisse-pro-v2026';
-const ASSETS = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const CACHE_NAME = 'kmercaisse-offline-v3';
 
 self.addEventListener('install', event => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(cache => {
+      return Promise.allSettled([
+        cache.add('/'),
+        cache.add('/index.html'),
+        cache.add('/manifest.json')
+      ]);
+    })
   );
 });
 
@@ -14,11 +20,12 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
   event.respondWith(
     fetch(event.request).then(response => {
       const clone = response.clone();
       caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
       return response;
-    }).catch(() => caches.match(event.request).then(res => res || caches.match('/index.html')))
+    }).catch(() => caches.match(event.request).then(res => res || caches.match('/') || caches.match('/index.html')))
   );
 });
