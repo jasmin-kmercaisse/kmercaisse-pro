@@ -1,1061 +1,978 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KmerCaisse Pro - Gestion Commerciale & Stock</title>
-    <meta name="theme-color" content="#065f46">
-    <link rel="manifest" href="manifest.json">
-    <style>
-        :root {
-            --primary: #065f46;
-            --primary-light: #047857;
-            --primary-bg: #ecfdf5;
-            --gold: #d97706;
-            --danger: #dc2626;
-            --info: #2563eb;
-            --gray-100: #f3f4f6;
-            --gray-200: #e5e7eb;
-            --gray-700: #374151;
-            --gray-900: #111827;
-        }
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { margin: 0; background: #f0fdf4; color: var(--gray-900); padding-bottom: 40px; }
-        
-        /* Écran Licence */
-        #license-screen {
-            position: fixed; inset: 0; background: linear-gradient(135deg, #064e3b, #065f46);
-            display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
-        }
-        .license-box {
-            background: white; padding: 32px 24px; border-radius: 16px; max-width: 420px; width: 100%;
-            text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);
-        }
-        .license-box h2 { color: var(--primary); margin: 0 0 8px; font-size: 24px; }
-        .license-box p { color: #4b5563; font-size: 14px; margin-bottom: 20px; }
-        .license-box input {
-            width: 100%; padding: 14px; border: 2px solid #d1d5db; border-radius: 10px;
-            font-size: 16px; text-align: center; font-weight: bold; text-transform: uppercase; margin-bottom: 14px;
-        }
-        .license-box button {
-            width: 100%; padding: 14px; background: #10b981; color: white; border: none;
-            border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
-        }
-        .license-box button:hover { background: #059669; }
-        #license-error { color: var(--danger); font-size: 13px; margin-top: 10px; font-weight: 600; display: none; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KmerCaisse Pro - Gestion de Caisse & Inventaire</title>
+<style>
+  :root {
+    --primary: #065f46;
+    --primary-light: #10b981;
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --text: #1f2937;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --info: #2563eb;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  
+  /* Ecran Licence */
+  #license-screen {
+    position: fixed; inset: 0; background: linear-gradient(135deg, #064e3b, #047857);
+    display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;
+  }
+  .license-box {
+    background: #fff; padding: 32px; border-radius: 16px; max-width: 420px; width: 100%;
+    text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+  }
+  .license-box h2 { margin: 0 0 8px; color: var(--primary); font-size: 24px; }
+  .license-box p { color: #6b7280; font-size: 14px; margin-bottom: 20px; }
+  .license-box input {
+    width: 100%; padding: 14px; border: 2px solid #d1d5db; border-radius: 10px;
+    font-size: 16px; text-align: center; font-weight: bold; text-transform: uppercase;
+    margin-bottom: 14px; outline: none;
+  }
+  .license-box input:focus { border-color: var(--primary-light); }
+  .btn-activate {
+    width: 100%; padding: 14px; background: var(--primary-light); color: #fff;
+    border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
+  }
+  .btn-activate:hover { background: var(--primary); }
+  #license-msg { margin-top: 12px; font-size: 13px; font-weight: bold; color: var(--danger); }
 
-        /* Top Bar */
-        header {
-            background: var(--primary); color: white; padding: 14px 20px;
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-        }
-        .brand { display: flex; align-items: center; gap: 10px; }
-        .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
-        .badge-shop { background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: bold; }
-        .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-        .btn-top {
-            border: none; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
-            cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: white;
-        }
-        .btn-patron-locked { background: #b45309; }
-        .btn-patron-unlocked { background: #16a34a; }
-        .btn-shop-name { background: #0d9488; }
-        .btn-pdf { background: #dc2626; }
-        .btn-excel { background: #15803d; }
-        .btn-backup { background: #2563eb; }
-        .btn-pin { background: #4b5563; }
+  /* Header App */
+  header {
+    background: var(--primary); color: #fff; padding: 14px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  header h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    padding: 8px 12px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: #fff;
+  }
+  .btn-patron-locked { background: #b45309; }
+  .btn-patron-unlocked { background: #10b981; }
+  .btn-name { background: #047857; border: 1px solid #34d399; }
+  .btn-pdf { background: #dc2626; }
+  .btn-excel { background: #15803d; }
+  .btn-backup { background: #2563eb; }
+  .btn-reset { background: #4b5563; }
 
-        .container { max-width: 1200px; margin: 18px auto; padding: 0 15px; }
+  .container { max-width: 1280px; margin: 18px auto; padding: 0 14px; }
 
-        /* Cartes KPI */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
-        .kpi-card {
-            background: white; padding: 15px; border-radius: 12px; border-left: 5px solid var(--primary);
-            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-        }
-        .kpi-card.gold { border-left-color: var(--gold); }
-        .kpi-card.red { border-left-color: var(--danger); }
-        .kpi-card.blue { border-left-color: var(--info); }
-        .kpi-title { font-size: 12px; color: #6b7280; font-weight: 700; text-transform: uppercase; }
-        .kpi-value { font-size: 20px; font-weight: 800; margin-top: 5px; color: var(--gray-900); }
-        .kpi-sub { font-size: 11px; color: #6b7280; margin-top: 3px; }
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--card); padding: 14px; border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-left: 4px solid var(--primary-light);
+  }
+  .kpi-card.credit { border-left-color: var(--warning); }
+  .kpi-card.expense { border-left-color: var(--danger); }
+  .kpi-card.profit { border-left-color: var(--info); }
+  .kpi-title { font-size: 12px; color: #6b7280; font-weight: 600; text-transform: uppercase; }
+  .kpi-value { font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--text); }
 
-        /* Formulaires Vente & Dépense */
-        .forms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px; }
-        .card { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 1px 5px rgba(0,0,0,0.08); margin-bottom: 18px; }
-        .card h3 { margin: 0 0 14px; font-size: 16px; color: var(--primary); border-bottom: 1px solid var(--gray-200); padding-bottom: 8px; }
-        .card.expense h3 { color: var(--danger); }
-        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 10px; }
-        label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-700); margin-bottom: 4px; }
-        input, select {
-            width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;
-        }
-        .btn-submit {
-            width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold;
-            color: white; cursor: pointer; margin-top: 4px;
-        }
-        .btn-sale { background: var(--primary); }
-        .btn-sale:hover { background: var(--primary-light); }
-        .btn-exp { background: var(--danger); }
-        .btn-exp:hover { background: #b91c1c; }
+  /* Forms Grid */
+  .forms-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 20px;
+  }
+  .panel {
+    background: var(--card); padding: 16px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .panel h3 { margin: 0 0 12px; font-size: 16px; color: var(--primary); border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;
+  }
+  .btn-submit {
+    width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 14px;
+    font-weight: bold; color: #fff; cursor: pointer; background: var(--primary);
+  }
+  .btn-submit.red { background: var(--danger); }
 
-        /* Barre d'actions Inventaire */
-        .inv-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-        .inv-header h3 { margin: 0; border: none; padding: 0; }
-        .inv-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-        .btn-sm {
-            border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: bold;
-            color: white; cursor: pointer;
-        }
-        .btn-add-prod { background: #059669; }
-        .btn-prefill { background: #2563eb; }
-        .btn-rollover { background: #d97706; }
+  /* Table Section */
+  .table-header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+  th, td { padding: 10px 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  th { background: #ecfdf5; color: var(--primary); font-weight: 700; }
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .badge-ok { background: #d1fae5; color: #065f46; }
+  .badge-warn { background: #fee2e2; color: #991b1b; }
+  .badge-plus { background: #dbeafe; color: #1e40af; }
+  .badge-emp { background: #ffedd5; color: #9a3412; }
+  .badge-pat { background: #dbeafe; color: #1e40af; }
+  .badge-ann { background: #fee2e2; color: #991b1b; }
 
-        /* Tableaux */
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th { background: #ecfdf5; color: var(--primary); text-align: left; padding: 10px 8px; border-bottom: 2px solid #a7f3d0; white-space: nowrap; }
-        td { padding: 9px 8px; border-bottom: 1px solid var(--gray-200); vertical-align: middle; }
-        tr:hover { background: #f9fafb; }
-        .qty-ctrl { display: inline-flex; align-items: center; gap: 5px; }
-        .btn-qty {
-            background: #e5e7eb; border: none; width: 24px; height: 24px; border-radius: 5px;
-            font-weight: bold; cursor: pointer;
-        }
-        .btn-arrivage {
-            background: #0d9488; color: white; border: none; padding: 5px 8px; border-radius: 6px;
-            font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap;
-        }
-        .btn-arrivage:hover { background: #0f766e; }
-        .input-real {
-            width: 68px; padding: 5px; border: 2px solid #93c5fd; border-radius: 6px;
-            text-align: center; font-weight: bold; background: #eff6ff;
-        }
-        .badge-ok { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 11px; }
-        .badge-loss { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 11px; }
-        .badge-plus { background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 11px; }
-        
-        .btn-del { background: #ef4444; color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
-        .btn-cancel-tx { background: #dc2626; color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; margin-left: 4px; }
-        .btn-wa { background: #16a34a; color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; }
-        .btn-settle { background: #2563eb; color: white; border: none; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; margin-left: 4px; }
+  .qty-btn {
+    padding: 3px 7px; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 5px;
+    cursor: pointer; font-weight: bold; font-size: 12px;
+  }
+  .btn-arrivage {
+    background: #059669; color: #fff; border: none; padding: 5px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: bold; cursor: pointer;
+  }
+  .btn-del {
+    background: #ef4444; color: #fff; border: none; padding: 5px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: bold; cursor: pointer;
+  }
+  .btn-wa {
+    background: #16a34a; color: #fff; border: none; padding: 5px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: bold; cursor: pointer; margin-right: 4px;
+  }
+  .real-input {
+    width: 65px; padding: 5px; border: 2px solid #93c5fd; border-radius: 6px;
+    text-align: center; font-weight: bold;
+  }
 
-        .tag-type { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: bold; display: inline-block; }
-        .tag-vente { background: #dcfce7; color: #166534; }
-        .tag-credit { background: #fef3c7; color: #92400e; }
-        .tag-depense { background: #fee2e2; color: #991b1b; }
-        .tag-arr-patron { background: #dbeafe; color: #1e40af; }
-        .tag-arr-emp { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
-        .tag-annul { background: #f3f4f6; color: #b91c1c; border: 1px solid #fca5a5; }
+  /* Modal */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    align-items: center; justify-content: center; z-index: 5000; padding: 16px;
+  }
+  .modal-content {
+    background: #fff; padding: 20px; border-radius: 12px; max-width: 400px; width: 100%;
+  }
+  .modal-content h4 { margin: 0 0 12px; color: var(--primary); }
 
-        /* Modal */
-        .modal {
-            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
-            align-items: center; justify-content: center; z-index: 1000; padding: 15px;
-        }
-        .modal-content { background: white; padding: 22px; border-radius: 14px; max-width: 400px; width: 100%; }
-        .modal-content h4 { margin: 0 0 14px; color: var(--primary); font-size: 18px; }
-        .modal-actions { display: flex; gap: 10px; margin-top: 14px; }
-        .modal-actions button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
-
-        /* Zone Impression PDF */
-        #print-area { display: none; }
-        @media print {
-            body * { visibility: hidden; }
-            #print-area, #print-area * { visibility: visible; }
-            #print-area { display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 15px; background: white; }
-        }
-    </style>
+  @media print {
+    body * { visibility: hidden; }
+    #print-area, #print-area * { visibility: visible; }
+    #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  }
+</style>
 </head>
 <body>
 
-<!-- Écran d'activation de licence -->
+<!-- ECRAN ACTIVATION LICENCE -->
 <div id="license-screen">
-    <div class="license-box">
-        <h2>🔒 KmerCaisse Pro</h2>
-        <p>Entrez votre clé de licence officielle pour activer l'application hors-ligne sur cet appareil.</p>
-        <input type="text" id="license-input" placeholder="EX: KMER-MAMAN-2026" onkeydown="if(event.key==='Enter') activateLicense()">
-        <button type="button" onclick="activateLicense()">Activer ma Licence</button>
-        <div id="license-error">Clé invalide. Format attendu : KMER-NOM-2026</div>
-    </div>
+  <div class="license-box">
+    <h2>KmerCaisse Pro</h2>
+    <p>Entrez votre cle de licence officielle pour activer l application hors-ligne sur cet appareil.</p>
+    <input type="text" id="license-input" placeholder="EX: KMER-JASMIN-2026" autocomplete="off">
+    <button type="button" class="btn-activate" id="btn-activate-license">Activer ma Licence</button>
+    <div id="license-msg"></div>
+  </div>
 </div>
 
-<header>
-    <div class="brand">
-        <h1>💼 KmerCaisse Pro</h1>
-        <span class="badge-shop" id="shop-name-display">MA BOUTIQUE PRO</span>
+<!-- APPLICATION PRINCIPALE -->
+<div id="main-app" style="display:none;">
+  <header>
+    <h1><span id="shop-title">MA BOUTIQUE PRO</span></h1>
+    <div class="header-actions">
+      <button type="button" class="btn btn-patron-locked" id="btn-patron-toggle">Mode Patron (Verrouille)</button>
+      <button type="button" class="btn btn-name" id="btn-shop-name">Nom Boutique</button>
+      <button type="button" class="btn btn-name" id="btn-change-pin" style="display:none;">Changer PIN</button>
+      <button type="button" class="btn btn-pdf" id="btn-export-pdf">Bilan PDF</button>
+      <button type="button" class="btn btn-excel" id="btn-export-excel">Bilan Excel</button>
+      <button type="button" class="btn btn-backup" id="btn-backup-open">Sauvegarde</button>
+      <button type="button" class="btn btn-reset" id="btn-reset-all" style="display:none;">Remise a Zero</button>
     </div>
-    <div class="top-actions">
-        <button class="btn-top btn-patron-locked" id="btn-patron" onclick="togglePatronMode()">🔒 Mode Patron (Verrouillé)</button>
-        <button class="btn-top btn-shop-name" onclick="changeShopName()">✏️ Nom Boutique</button>
-        <button class="btn-top btn-pdf" onclick="exportPDF()">📄 Bilan PDF</button>
-        <button class="btn-top btn-excel" onclick="exportExcel()">📊 Bilan Excel</button>
-        <button class="btn-top btn-backup" onclick="openBackupModal()">💾 Sauvegarde</button>
-        <button class="btn-top btn-pin" onclick="changePin()">🔑 PIN</button>
-    </div>
-</header>
+  </header>
 
-<div class="container">
-    <!-- Indicateurs Clés -->
+  <div class="container">
+    <!-- INDICATEURS -->
     <div class="kpi-grid">
-        <div class="kpi-card">
-            <div class="kpi-title">Ventes Encaissées</div>
-            <div class="kpi-value" id="kpi-sales">0 FCFA</div>
-            <div class="kpi-sub">Cash + MTN MoMo + Orange Money</div>
-        </div>
-        <div class="kpi-card gold">
-            <div class="kpi-title">Crédits Clients</div>
-            <div class="kpi-value" id="kpi-credits">0 FCFA</div>
-            <div class="kpi-sub">Créances en attente de règlement</div>
-        </div>
-        <div class="kpi-card red">
-            <div class="kpi-title">Dépenses / Sorties</div>
-            <div class="kpi-value" id="kpi-expenses">0 FCFA</div>
-            <div class="kpi-sub">Frais généraux & sorties caisse</div>
-        </div>
-        <div class="kpi-card blue">
-            <div class="kpi-title">Trésorerie en Caisse</div>
-            <div class="kpi-value" id="kpi-cash">0 FCFA</div>
-            <div class="kpi-sub">Ventes Encaissées − Dépenses</div>
-        </div>
-        <div class="kpi-card" id="card-profit">
-            <div class="kpi-title">Bénéfice Net Patron</div>
-            <div class="kpi-value" id="kpi-profit">******</div>
-            <div class="kpi-sub" id="kpi-profit-sub">Déverrouiller Mode Patron</div>
-        </div>
-        <div class="kpi-card blue" id="card-bfr">
-            <div class="kpi-title">Stock (Achat) & BFR</div>
-            <div class="kpi-value" id="kpi-stock-val">******</div>
-            <div class="kpi-sub" id="kpi-bfr-sub">FR / BFR réservé au Patron</div>
-        </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Ventes Encaissees</div>
+        <div class="kpi-value" id="kpi-sales">0 FCFA</div>
+      </div>
+      <div class="kpi-card credit">
+        <div class="kpi-title">Credits Clients</div>
+        <div class="kpi-value" id="kpi-credits">0 FCFA</div>
+      </div>
+      <div class="kpi-card expense">
+        <div class="kpi-title">Depenses / Sorties</div>
+        <div class="kpi-value" id="kpi-expenses">0 FCFA</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Tresorerie en Caisse</div>
+        <div class="kpi-value" id="kpi-cash">0 FCFA</div>
+      </div>
+      <div class="kpi-card profit">
+        <div class="kpi-title">Benefice Net Patron</div>
+        <div class="kpi-value" id="kpi-profit">******</div>
+      </div>
+      <div class="kpi-card profit">
+        <div class="kpi-title">Valeur Stock (Achat)</div>
+        <div class="kpi-value" id="kpi-stock-val">******</div>
+      </div>
     </div>
 
-    <!-- Formulaires Vente & Dépense -->
+    <!-- SAISIE VENTES ET DEPENSES -->
     <div class="forms-grid">
-        <div class="card">
-            <h3>🛒 Enregistrer une Vente</h3>
-            <div class="form-row">
-                <div>
-                    <label>Article</label>
-                    <select id="sale-product"></select>
-                </div>
-                <div>
-                    <label>Quantité</label>
-                    <input type="number" id="sale-qty" value="1" min="1">
-                </div>
-            </div>
-            <div class="form-row">
-                <div>
-                    <label>Mode de Paiement</label>
-                    <select id="sale-mode">
-                        <option value="Cash">Cash (Espèces)</option>
-                        <option value="MTN MoMo">MTN MoMo</option>
-                        <option value="Orange Money">Orange Money</option>
-                        <option value="Crédit">Crédit Client (À recouvrer)</option>
-                    </select>
-                </div>
-                <div>
-                    <label>Nom du Client (Optionnel)</label>
-                    <input type="text" id="sale-client" placeholder="Ex: M. Kamga">
-                </div>
-            </div>
-            <div class="form-row">
-                <div>
-                    <label>Téléphone Client WhatsApp (Optionnel)</label>
-                    <input type="text" id="sale-phone" placeholder="Ex: 699000000">
-                </div>
-            </div>
-            <button class="btn-submit btn-sale" onclick="recordSale()">✅ Valider la Vente</button>
+      <div class="panel">
+        <h3>Enregistrer une Vente</h3>
+        <div class="form-group">
+          <label>Article / Produit</label>
+          <select id="sale-product"></select>
         </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantite</label>
+            <input type="number" id="sale-qty" value="1" min="1">
+          </div>
+          <div class="form-group">
+            <label>Mode de Paiement</label>
+            <select id="sale-mode">
+              <option value="Cash">Cash (Especes)</option>
+              <option value="MTN MoMo">MTN MoMo</option>
+              <option value="Orange Money">Orange Money</option>
+              <option value="Credit">Credit Client</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nom du Client (Optionnel / Obligatoire si Credit)</label>
+          <input type="text" id="sale-client" placeholder="Ex: M. Kamga">
+        </div>
+        <button type="button" class="btn-submit" id="btn-add-sale">Valider la Vente</button>
+      </div>
 
-        <div class="card expense">
-            <h3>💸 Enregistrer une Dépense / Sortie Caisse</h3>
-            <div class="form-row">
-                <div>
-                    <label>Motif de la sortie</label>
-                    <input type="text" id="exp-motif" placeholder="Ex: Transport, Facture ENEO...">
-                </div>
-                <div>
-                    <label>Montant (FCFA)</label>
-                    <input type="number" id="exp-amount" placeholder="Ex: 2000" min="1">
-                </div>
-            </div>
-            <button class="btn-submit btn-exp" onclick="recordExpense()">➖ Enregistrer la Dépense</button>
+      <div class="panel">
+        <h3>Enregistrer une Depense / Sortie Caisse</h3>
+        <div class="form-group">
+          <label>Motif de la sortie</label>
+          <input type="text" id="exp-label" placeholder="Ex: Transport marchandise, Facture ENEO...">
         </div>
+        <div class="form-group">
+          <label>Montant (FCFA)</label>
+          <input type="number" id="exp-amount" placeholder="Ex: 2000" min="1">
+        </div>
+        <button type="button" class="btn-submit red" id="btn-add-expense">Enregistrer la Depense</button>
+      </div>
     </div>
 
-    <!-- Inventaire -->
-    <div class="card">
-        <div class="inv-header">
-            <h3>📦 Inventaire & Contrôle Stock Réel</h3>
-            <div class="inv-buttons">
-                <button class="btn-sm btn-add-prod" onclick="openAddProductModal()">➕ Nouveau Produit</button>
-                <button class="btn-sm btn-prefill" onclick="prefillRealStock()">🔄 Pré-remplir Réel = Théo</button>
-                <button class="btn-sm btn-rollover" onclick="rolloverMonth()">📅 Valider Inventaire & Reporter Mois Suivant</button>
-            </div>
+    <!-- INVENTAIRE -->
+    <div class="panel" style="margin-bottom:20px;">
+      <div class="table-header">
+        <h3 style="margin:0; border:none;">Etat d Inventaire (Stock Theorique vs Stock Reel)</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-excel" id="btn-open-new-prod" style="display:none;">+ Nouveau Produit</button>
+          <button type="button" class="btn btn-backup" id="btn-fill-real" style="display:none;">Pre-remplir Reel = Theo</button>
+          <button type="button" class="btn btn-patron-locked" id="btn-rollover" style="display:none;">Valider Inventaire & Reporter Mois Suivant</button>
         </div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Article</th>
-                        <th>Prix Achat</th>
-                        <th>Prix Vente</th>
-                        <th>Stock Initial<br><small>(Début mois)</small></th>
-                        <th>Arrivage</th>
-                        <th>Vendu<br><small>(Mois)</small></th>
-                        <th>Stock Théorique<br><small>(= Init − Vendu)</small></th>
-                        <th>Stock Réel<br><small>(Compté rayon)</small></th>
-                        <th>Écart<br><small>(= Réel − Théo)</small></th>
-                        <th>Val. Écart</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="inventory-body"></tbody>
-            </table>
-        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Article</th>
+              <th>Prix Achat</th>
+              <th>Prix Vente</th>
+              <th>Stock Initial</th>
+              <th>Vendu</th>
+              <th>Stock Theo</th>
+              <th>Stock Reel</th>
+              <th>Ecart</th>
+              <th>Val. Ecart</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-tbody"></tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Journal des opérations -->
-    <div class="card">
-        <h3>📋 Journal des Ventes, Crédits, Arrivages & Dépenses</h3>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Date & Heure</th>
-                        <th>Type</th>
-                        <th>Détail / Article</th>
-                        <th>Client / Auteur</th>
-                        <th>Mode</th>
-                        <th>Montant</th>
-                        <th>Action / Reçu</th>
-                    </tr>
-                </thead>
-                <tbody id="journal-body"></tbody>
-            </table>
-        </div>
+    <!-- JOURNAL DES OPERATIONS -->
+    <div class="panel">
+      <h3>Journal Chronologique des Operations (Ventes, Credits, Arrivages & Depenses)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date & Heure</th>
+              <th>Type</th>
+              <th>Detail / Article</th>
+              <th>Client / Infos</th>
+              <th>Mode</th>
+              <th>Montant</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="journal-tbody"></tbody>
+        </table>
+      </div>
     </div>
+  </div>
 </div>
 
-<!-- Modal Nouveau Produit -->
+<!-- MODAL NOUVEAU PRODUIT -->
 <div class="modal" id="modal-product">
-    <div class="modal-content">
-        <h4>➕ Ajouter un Nouvel Article</h4>
-        <div style="margin-bottom:10px;">
-            <label>Nom de l'article</label>
-            <input type="text" id="prod-name" placeholder="Ex: Sac de ciment 50kg">
-        </div>
-        <div style="margin-bottom:10px;">
-            <label>Prix d'Achat Unitaire (FCFA)</label>
-            <input type="number" id="prod-buy" placeholder="Ex: 4600" min="0">
-        </div>
-        <div style="margin-bottom:10px;">
-            <label>Prix de Vente Unitaire (FCFA)</label>
-            <input type="number" id="prod-sell" placeholder="Ex: 5100" min="1">
-        </div>
-        <div style="margin-bottom:10px;">
-            <label>Quantité Initiale en Stock</label>
-            <input type="number" id="prod-qty" placeholder="Ex: 20" min="0">
-        </div>
-        <div class="modal-actions">
-            <button style="background:#e5e7eb;" onclick="closeModal('modal-product')">Annuler</button>
-            <button style="background:#065f46; color:white;" onclick="saveNewProduct()">Enregistrer</button>
-        </div>
+  <div class="modal-content">
+    <h4>Ajouter un Nouvel Article</h4>
+    <div class="form-group">
+      <label>Nom du produit</label>
+      <input type="text" id="prod-name" placeholder="Ex: Sac de ciment 50kg">
     </div>
+    <div class="form-group">
+      <label>Prix d Achat unitaire (FCFA)</label>
+      <input type="number" id="prod-buy" placeholder="Ex: 4600">
+    </div>
+    <div class="form-group">
+      <label>Prix de Vente unitaire (FCFA)</label>
+      <input type="number" id="prod-sell" placeholder="Ex: 5100">
+    </div>
+    <div class="form-group">
+      <label>Quantite initiale en stock</label>
+      <input type="number" id="prod-qty" placeholder="Ex: 50">
+    </div>
+    <div style="display:flex; gap:10px; margin-top:14px;">
+      <button type="button" class="btn-submit" id="btn-save-prod">Enregistrer</button>
+      <button type="button" class="btn-submit red" id="btn-close-prod">Annuler</button>
+    </div>
+  </div>
 </div>
 
-<!-- Modal Sauvegarde -->
+<!-- MODAL SAUVEGARDE / RESTAURATION -->
 <div class="modal" id="modal-backup">
-    <div class="modal-content">
-        <h4>💾 Sauvegarde & Restauration</h4>
-        <p style="font-size:13px; color:#4b5563;">Exportez un fichier de sauvegarde (.json) pour l'envoyer par WhatsApp ou restaurez une sauvegarde existante.</p>
-        <button style="width:100%; padding:11px; background:#2563eb; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer; margin-bottom:12px;" onclick="downloadBackup()">⬇️ Télécharger Sauvegarde (.json)</button>
-        <label>Restaurer depuis un fichier (.json) :</label>
-        <input type="file" id="restore-file" accept=".json" onchange="restoreBackup(event)" style="margin-bottom:12px;">
-        <button style="width:100%; padding:10px; background:#dc2626; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer; margin-bottom:8px;" onclick="resetAllData()">⚠️ Remise à Zéro Complète (Patron)</button>
-        <button style="width:100%; padding:9px; background:#e5e7eb; border:none; border-radius:8px; font-weight:bold; cursor:pointer;" onclick="closeModal('modal-backup')">Fermer</button>
+  <div class="modal-content">
+    <h4>Sauvegarde & Transfert WhatsApp</h4>
+    <p style="font-size:13px; color:#4b5563;">Exportez la base complete (.json) pour l envoyer sur WhatsApp, ou restaurez un fichier recu.</p>
+    <button type="button" class="btn-submit" id="btn-download-json" style="margin-bottom:12px;">Telecharger la Sauvegarde (.json)</button>
+    <div class="form-group">
+      <label>Restaurer depuis un fichier (.json)</label>
+      <input type="file" id="restore-file" accept=".json">
     </div>
+    <button type="button" class="btn-submit red" id="btn-close-backup">Fermer</button>
+  </div>
 </div>
 
-<div id="print-area"></div>
+<div id="print-area" style="display:none;"></div>
 
 <script>
-    const STORAGE_KEY = 'kmercaisse_pro_data_v3';
-    let state = {
-        license: '',
-        shopName: 'MA BOUTIQUE PRO',
-        pin: '1234',
-        products: [
-            { id: 1, name: 'Article Exemple 1', buyPrice: 3500, sellPrice: 5000, initStock: 10, sold: 0, realStock: 10 },
-            { id: 2, name: 'Article Exemple 2', buyPrice: 3500, sellPrice: 5000, initStock: 10, sold: 0, realStock: 10 }
-        ],
-        transactions: []
-    };
-    let isPatronUnlocked = false;
+(function() {
+  var STORAGE_KEY = "kmercaisse_pro_data_v3";
+  var LICENSE_KEY = "kmercaisse_pro_license_v3";
+  var isPatron = false;
 
-    function loadState() {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-            try {
-                state = JSON.parse(saved);
-                if (!state.products) state.products = [];
-                if (!state.transactions) state.transactions = [];
-            } catch (e) {}
-        }
-        if (state.license && state.license.startsWith('KMER-') && state.license.endsWith('-2026')) {
-            document.getElementById('license-screen').style.display = 'none';
-        }
-        renderAll();
+  var defaultState = {
+    shopName: "MA BOUTIQUE PRO",
+    pin: "1234",
+    products: [
+      { id: 1, name: "Article Exemple 1", buyPrice: 3000, sellPrice: 5000, initStock: 10, sold: 0, realStock: 10 },
+      { id: 2, name: "Article Exemple 2", buyPrice: 3500, sellPrice: 5000, initStock: 10, sold: 0, realStock: 10 }
+    ],
+    transactions: []
+  };
+
+  var state = loadState();
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.products)) return parsed;
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function formatMoney(n) {
+    return Number(n || 0).toLocaleString("fr-FR") + " FCFA";
+  }
+
+  function nowString() {
+    var d = new Date();
+    var pad = function(x) { return x < 10 ? "0" + x : "" + x; };
+    return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function verifyLicenseString(code) {
+    if (!code) return false;
+    var clean = code.trim().toUpperCase();
+    return /^KMER-[A-Z0-9]{2,25}-202[6-9]$/.test(clean);
+  }
+
+  function activateApp() {
+    var input = document.getElementById("license-input");
+    var msg = document.getElementById("license-msg");
+    var val = input.value.trim().toUpperCase();
+    if (verifyLicenseString(val)) {
+      localStorage.setItem(LICENSE_KEY, val);
+      document.getElementById("license-screen").style.display = "none";
+      document.getElementById("main-app").style.display = "block";
+      renderAll();
+    } else {
+      msg.textContent = "Cle invalide. Format attendu : KMER-NOM-2026";
+    }
+  }
+
+  function checkInitialLicense() {
+    var savedLic = localStorage.getItem(LICENSE_KEY);
+    if (verifyLicenseString(savedLic)) {
+      document.getElementById("license-screen").style.display = "none";
+      document.getElementById("main-app").style.display = "block";
+      renderAll();
+    }
+  }
+
+  function renderAll() {
+    document.getElementById("shop-title").textContent = state.shopName;
+
+    var btnPatron = document.getElementById("btn-patron-toggle");
+    var btnPin = document.getElementById("btn-change-pin");
+    var btnReset = document.getElementById("btn-reset-all");
+    var btnNewProd = document.getElementById("btn-open-new-prod");
+    var btnFillReal = document.getElementById("btn-fill-real");
+    var btnRollover = document.getElementById("btn-rollover");
+
+    if (isPatron) {
+      btnPatron.textContent = "Mode Patron (Actif - Verrouiller)";
+      btnPatron.className = "btn btn-patron-unlocked";
+      btnPin.style.display = "inline-flex";
+      btnReset.style.display = "inline-flex";
+      btnNewProd.style.display = "inline-flex";
+      btnFillReal.style.display = "inline-flex";
+      btnRollover.style.display = "inline-flex";
+    } else {
+      btnPatron.textContent = "Mode Patron (Verrouille)";
+      btnPatron.className = "btn btn-patron-locked";
+      btnPin.style.display = "none";
+      btnReset.style.display = "none";
+      btnNewProd.style.display = "none";
+      btnFillReal.style.display = "none";
+      btnRollover.style.display = "none";
     }
 
-    function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
+    var salesTotal = 0;
+    var creditsTotal = 0;
+    var expensesTotal = 0;
+    var grossMargin = 0;
 
-    function activateLicense() {
-        const input = document.getElementById('license-input').value.trim().toUpperCase();
-        const err = document.getElementById('license-error');
-        if (input.startsWith('KMER-') && input.endsWith('-2026') && input.length >= 11) {
-            state.license = input;
-            saveState();
-            document.getElementById('license-screen').style.display = 'none';
-            err.style.display = 'none';
-            renderAll();
+    state.transactions.forEach(function(t) {
+      if (t.cancelled) return;
+      if (t.type === "Vente") {
+        if (t.mode === "Credit") {
+          creditsTotal += t.amount;
         } else {
-            err.style.display = 'block';
+          salesTotal += t.amount;
         }
-    }
+        grossMargin += (t.margin || 0);
+      } else if (t.type === "Depense") {
+        expensesTotal += t.amount;
+      }
+    });
 
-    function togglePatronMode() {
-        if (isPatronUnlocked) {
-            isPatronUnlocked = false;
-            renderAll();
-        } else {
-            const entered = prompt('Entrez le Code PIN Patron :');
-            if (entered === state.pin) {
-                isPatronUnlocked = true;
-                renderAll();
-            } else if (entered !== null) {
-                alert('Code PIN incorrect !');
-            }
+    var cashBalance = salesTotal - expensesTotal;
+    var netProfit = grossMargin - expensesTotal;
+
+    var stockVal = 0;
+    state.products.forEach(function(p) {
+      var theo = p.initStock - p.sold;
+      stockVal += (theo * p.buyPrice);
+    });
+
+    document.getElementById("kpi-sales").textContent = formatMoney(salesTotal);
+    document.getElementById("kpi-credits").textContent = formatMoney(creditsTotal);
+    document.getElementById("kpi-expenses").textContent = formatMoney(expensesTotal);
+    document.getElementById("kpi-cash").textContent = formatMoney(cashBalance);
+    document.getElementById("kpi-profit").textContent = isPatron ? formatMoney(netProfit) : "******";
+    document.getElementById("kpi-stock-val").textContent = isPatron ? formatMoney(stockVal) : "******";
+
+    var sel = document.getElementById("sale-product");
+    sel.innerHTML = "";
+    state.products.forEach(function(p) {
+      var theo = p.initStock - p.sold;
+      var opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.name + " (" + formatMoney(p.sellPrice) + " | Stock: " + theo + ")";
+      sel.appendChild(opt);
+    });
+
+    var invBody = document.getElementById("inventory-tbody");
+    invBody.innerHTML = "";
+    state.products.forEach(function(p) {
+      var theo = p.initStock - p.sold;
+      var real = (typeof p.realStock === "number") ? p.realStock : theo;
+      var diff = real - theo;
+      var diffVal = diff * p.buyPrice;
+
+      var badgeHtml = '<span class="badge badge-ok">OK (0)</span>';
+      if (diff < 0) badgeHtml = '<span class="badge badge-warn">Manquant (' + diff + ')</span>';
+      if (diff > 0) badgeHtml = '<span class="badge badge-plus">Surplus (+' + diff + ')</span>';
+
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td><strong>" + p.name + "</strong></td>" +
+        "<td>" + (isPatron ? formatMoney(p.buyPrice) : "******") + "</td>" +
+        "<td>" + formatMoney(p.sellPrice) + "</td>" +
+        "<td>" +
+          (isPatron ? '<button type="button" class="qty-btn" data-act="dec" data-id="' + p.id + '">-1</button> ' : "") +
+          "<strong>" + p.initStock + "</strong>" +
+          (isPatron ? ' <button type="button" class="qty-btn" data-act="inc" data-id="' + p.id + '">+1</button>' : "") +
+        "</td>" +
+        "<td>" + p.sold + "</td>" +
+        "<td><strong>" + theo + "</strong></td>" +
+        "<td>" + (isPatron ? '<input type="number" class="real-input" data-id="' + p.id + '" value="' + real + '">' : real) + "</td>" +
+        "<td>" + badgeHtml + "</td>" +
+        "<td>" + (isPatron ? formatMoney(diffVal) : "******") + "</td>" +
+        "<td>" +
+          '<button type="button" class="btn-arrivage" data-act="arr" data-id="' + p.id + '">+ Arrivage</button> ' +
+          (isPatron ? '<button type="button" class="btn-del" data-act="del" data-id="' + p.id + '">Sup</button>' : "") +
+        "</td>";
+      invBody.appendChild(tr);
+    });
+
+    var jBody = document.getElementById("journal-tbody");
+    jBody.innerHTML = "";
+    state.transactions.slice().reverse().forEach(function(t) {
+      var tr = document.createElement("tr");
+      if (t.cancelled) tr.style.opacity = "0.55";
+
+      var typeBadge = t.type;
+      if (t.cancelled) {
+        typeBadge = '<span class="badge badge-ann">ANNULEE</span>';
+      } else if (t.type === "Arrivage") {
+        typeBadge = t.byPatron
+          ? '<span class="badge badge-pat">ARRIVAGE PATRON</span>'
+          : '<span class="badge badge-emp">ARRIVAGE EMPLOYE</span>';
+      } else if (t.type === "Depense") {
+        typeBadge = '<span class="badge badge-warn">Depense</span>';
+      } else {
+        typeBadge = '<span class="badge badge-ok">Vente</span>';
+      }
+
+      var amountStr = t.type === "Arrivage"
+        ? "+" + t.qty + " u."
+        : (t.type === "Depense" ? "-" + formatMoney(t.amount) : "+" + formatMoney(t.amount));
+
+      var actionsHtml = "";
+      if (!t.cancelled) {
+        if (t.type === "Vente") {
+          actionsHtml += '<button type="button" class="btn-wa" data-wa="' + t.id + '">Recu WhatsApp</button>';
         }
+        actionsHtml += '<button type="button" class="btn-del" data-cancel="' + t.id + '">Annuler</button>';
+      }
+
+      tr.innerHTML =
+        "<td>" + t.date + "</td>" +
+        "<td>" + typeBadge + "</td>" +
+        "<td>" + t.detail + "</td>" +
+        "<td>" + (t.client || "-") + "</td>" +
+        "<td>" + (t.mode || "-") + "</td>" +
+        "<td><strong>" + amountStr + "</strong></td>" +
+        "<td>" + actionsHtml + "</td>";
+      jBody.appendChild(tr);
+    });
+  }
+
+  // Event Listeners
+  document.getElementById("btn-activate-license").addEventListener("click", activateApp);
+  document.getElementById("license-input").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") activateApp();
+  });
+
+  document.getElementById("btn-patron-toggle").addEventListener("click", function() {
+    if (isPatron) {
+      isPatron = false;
+      renderAll();
+    } else {
+      var code = prompt("Entrez le Code PIN Patron :");
+      if (code === state.pin) {
+        isPatron = true;
+        renderAll();
+      } else if (code !== null) {
+        alert("Code PIN incorrect.");
+      }
+    }
+  });
+
+  document.getElementById("btn-shop-name").addEventListener("click", function() {
+    var name = prompt("Nom officiel de la boutique :", state.shopName);
+    if (name && name.trim()) {
+      state.shopName = name.trim().toUpperCase();
+      saveState();
+      renderAll();
+    }
+  });
+
+  document.getElementById("btn-change-pin").addEventListener("click", function() {
+    var np = prompt("Nouveau Code PIN Patron (4 chiffres) :");
+    if (np && np.trim().length >= 4) {
+      state.pin = np.trim();
+      saveState();
+      alert("Nouveau Code PIN enregistre.");
+    }
+  });
+
+  document.getElementById("btn-add-sale").addEventListener("click", function() {
+    var pid = Number(document.getElementById("sale-product").value);
+    var qty = Number(document.getElementById("sale-qty").value);
+    var mode = document.getElementById("sale-mode").value;
+    var client = document.getElementById("sale-client").value.trim();
+
+    var prod = state.products.find(function(p) { return p.id === pid; });
+    if (!prod || qty <= 0) return;
+
+    var theo = prod.initStock - prod.sold;
+    if (qty > theo) {
+      alert("Stock insuffisant ! Disponible : " + theo);
+      return;
+    }
+    if (mode === "Credit" && !client) {
+      alert("Veuillez indiquer le nom du client pour une vente a credit.");
+      return;
     }
 
-    function changeShopName() {
-        if (!isPatronUnlocked) return alert('Déverrouillez d’abord le Mode Patron.');
-        const name = prompt('Nom officiel de votre boutique :', state.shopName);
-        if (name && name.trim()) {
-            state.shopName = name.trim().toUpperCase();
-            saveState();
-            renderAll();
-        }
-    }
+    prod.sold += qty;
+    prod.realStock = prod.initStock - prod.sold;
 
-    function changePin() {
-        if (!isPatronUnlocked) return alert('Déverrouillez d’abord le Mode Patron.');
-        const newPin = prompt('Nouveau Code PIN Patron (4 chiffres) :', state.pin);
-        if (newPin && newPin.trim().length >= 4) {
-            state.pin = newPin.trim();
-            saveState();
-            alert('Code PIN mis à jour avec succès.');
-        }
-    }
+    var amount = qty * prod.sellPrice;
+    var margin = qty * (prod.sellPrice - prod.buyPrice);
 
-    function formatFCFA(num) {
-        return Math.round(num).toLocaleString('fr-FR') + ' FCFA';
-    }
+    state.transactions.push({
+      id: Date.now(),
+      date: nowString(),
+      type: "Vente",
+      productId: prod.id,
+      qty: qty,
+      detail: prod.name + " (x" + qty + ")",
+      client: client || "Client Comptoir",
+      mode: mode,
+      amount: amount,
+      margin: margin,
+      cancelled: false
+    });
 
-    function nowStr() {
-        const d = new Date();
-        return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    }
+    document.getElementById("sale-qty").value = 1;
+    document.getElementById("sale-client").value = "";
+    saveState();
+    renderAll();
+  });
 
-    function openAddProductModal() {
-        if (!isPatronUnlocked) return alert('🔒 Seul le Patron peut ajouter un nouvel article (déverrouillez le Mode Patron).');
-        document.getElementById('prod-name').value = '';
-        document.getElementById('prod-buy').value = '';
-        document.getElementById('prod-sell').value = '';
-        document.getElementById('prod-qty').value = '';
-        document.getElementById('modal-product').style.display = 'flex';
+  document.getElementById("btn-add-expense").addEventListener("click", function() {
+    var label = document.getElementById("exp-label").value.trim();
+    var amount = Number(document.getElementById("exp-amount").value);
+    if (!label || amount <= 0) {
+      alert("Veuillez remplir le motif et le montant.");
+      return;
     }
+    state.transactions.push({
+      id: Date.now(),
+      date: nowString(),
+      type: "Depense",
+      detail: label,
+      client: "-",
+      mode: "Caisse",
+      amount: amount,
+      cancelled: false
+    });
+    document.getElementById("exp-label").value = "";
+    document.getElementById("exp-amount").value = "";
+    saveState();
+    renderAll();
+  });
 
-    function closeModal(id) {
-        document.getElementById(id).style.display = 'none';
-    }
+  document.getElementById("inventory-tbody").addEventListener("click", function(e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    var id = Number(btn.getAttribute("data-id"));
+    var act = btn.getAttribute("data-act");
+    var prod = state.products.find(function(p) { return p.id === id; });
+    if (!prod) return;
 
-    function saveNewProduct() {
-        const name = document.getElementById('prod-name').value.trim();
-        const buyPrice = parseFloat(document.getElementById('prod-buy').value) || 0;
-        const sellPrice = parseFloat(document.getElementById('prod-sell').value) || 0;
-        const qty = parseInt(document.getElementById('prod-qty').value) || 0;
-        if (!name || sellPrice <= 0) return alert('Veuillez saisir le nom et le prix de vente.');
-        state.products.push({
-            id: Date.now(),
-            name,
-            buyPrice,
-            sellPrice,
-            initStock: qty,
-            sold: 0,
-            realStock: qty
+    if (act === "inc") {
+      prod.initStock += 1;
+      prod.realStock = prod.initStock - prod.sold;
+    } else if (act === "dec") {
+      if (prod.initStock > prod.sold) {
+        prod.initStock -= 1;
+        prod.realStock = prod.initStock - prod.sold;
+      }
+    } else if (act === "arr") {
+      var qStr = prompt("Quantite recue en arrivage pour " + prod.name + " :");
+      var q = Number(qStr);
+      if (q > 0) {
+        prod.initStock += q;
+        prod.realStock = prod.initStock - prod.sold;
+        state.transactions.push({
+          id: Date.now(),
+          date: nowString(),
+          type: "Arrivage",
+          productId: prod.id,
+          qty: q,
+          detail: "Arrivage : " + prod.name + " (+" + q + ")",
+          client: isPatron ? "Valide Patron" : "Saisi Employe",
+          mode: "Stock",
+          amount: 0,
+          byPatron: isPatron,
+          cancelled: false
         });
-        saveState();
-        closeModal('modal-product');
-        renderAll();
+      }
+    } else if (act === "del") {
+      if (confirm("Supprimer cet article ?")) {
+        state.products = state.products.filter(function(p) { return p.id !== id; });
+      }
     }
+    saveState();
+    renderAll();
+  });
 
-    function adjustInitStock(id, delta) {
-        if (!isPatronUnlocked) return alert('🔒 Déverrouillez le Mode Patron pour modifier directement le Stock Initial.');
-        const p = state.products.find(x => x.id === id);
-        if (!p) return;
-        p.initStock = Math.max(0, p.initStock + delta);
-        p.realStock = Math.max(0, p.initStock - p.sold);
-        saveState();
-        renderAll();
-    }
-
-    function addArrivage(id) {
-        const p = state.products.find(x => x.id === id);
-        if (!p) return;
-        const val = prompt(`Nouvel arrivage pour "${p.name}".
-Combien d'unités ajoutez-vous au stock ? (Ex: 10, 20, 50)`);
-        if (val === null) return;
-        const qty = parseInt(val);
-        if (isNaN(qty) || qty <= 0) return alert('Quantité invalide.');
-
-        p.initStock += qty;
-        p.realStock = Math.max(0, p.initStock - p.sold);
-
-        const isPatron = isPatronUnlocked;
-        state.transactions.unshift({
-            id: Date.now(),
-            date: nowStr(),
-            type: isPatron ? 'ARRIVAGE PATRON' : 'ARRIVAGE EMPLOYÉ',
-            detail: `${p.name} (+${qty} unités)`,
-            client: isPatron ? 'Patron' : 'Employé (À vérifier)',
-            mode: 'Stock',
-            amount: 0,
-            productId: p.id,
-            qty: qty,
-            cancelled: false
-        });
+  document.getElementById("inventory-tbody").addEventListener("change", function(e) {
+    if (e.target.classList.contains("real-input")) {
+      var id = Number(e.target.getAttribute("data-id"));
+      var prod = state.products.find(function(p) { return p.id === id; });
+      if (prod) {
+        prod.realStock = Number(e.target.value);
         saveState();
         renderAll();
+      }
+    }
+  });
+
+  document.getElementById("journal-tbody").addEventListener("click", function(e) {
+    var btn = e.target.closest("button");
+    if (!btn) return;
+    var waId = btn.getAttribute("data-wa");
+    var cancelId = btn.getAttribute("data-cancel");
+
+    if (waId) {
+      var t = state.transactions.find(function(x) { return x.id === Number(waId); });
+      if (t) {
+        var text = "RECU OFFICIEL - " + state.shopName + "%0A" +
+                   "Date : " + t.date + "%0A" +
+                   "Client : " + t.client + "%0A" +
+                   "Article : " + t.detail + "%0A" +
+                   "Mode : " + t.mode + "%0A" +
+                   "Total : " + formatMoney(t.amount) + "%0A" +
+                   "Merci pour votre confiance !";
+        window.open("https://wa.me/?text=" + text, "_blank");
+      }
     }
 
-    function deleteProduct(id) {
-        if (!isPatronUnlocked) return alert('🔒 Déverrouillez le Mode Patron pour supprimer un article.');
-        if (!confirm('Supprimer définitivement cet article ?')) return;
-        state.products = state.products.filter(x => x.id !== id);
-        saveState();
-        renderAll();
-    }
-
-    function updateRealStock(id, val) {
-        const p = state.products.find(x => x.id === id);
-        if (!p) return;
-        p.realStock = Math.max(0, parseInt(val) || 0);
-        saveState();
-        renderAll();
-    }
-
-    function prefillRealStock() {
-        state.products.forEach(p => {
-            p.realStock = Math.max(0, p.initStock - p.sold);
-        });
-        saveState();
-        renderAll();
-    }
-
-    function rolloverMonth() {
-        if (!isPatronUnlocked) return alert('🔒 Déverrouillez le Mode Patron pour clôturer et reporter l’inventaire.');
-        if (!confirm('Voulez-vous valider le Stock Réel actuel comme nouveau Stock Initial du mois suivant et remettre les ventes du mois à 0 ?
-(Pensez à exporter le Bilan PDF ou Excel avant si ce n’est pas encore fait !)')) return;
-        state.products.forEach(p => {
-            p.initStock = p.realStock;
-            p.sold = 0;
-        });
-        saveState();
-        renderAll();
-        alert('✅ Inventaire validé ! Le Stock Réel est devenu le Stock Initial du nouveau mois.');
-    }
-
-    function recordSale() {
-        const prodId = parseInt(document.getElementById('sale-product').value);
-        const qty = parseInt(document.getElementById('sale-qty').value) || 0;
-        const mode = document.getElementById('sale-mode').value;
-        const client = document.getElementById('sale-client').value.trim() || 'Client Comptoir';
-        const phone = document.getElementById('sale-phone').value.trim();
-
-        const p = state.products.find(x => x.id === prodId);
-        if (!p) return alert('Sélectionnez un article valide.');
-        if (qty <= 0) return alert('Quantité invalide.');
-
-        const theo = p.initStock - p.sold;
-        if (qty > theo) {
-            if (!confirm(`⚠️ Attention : le stock théorique n'est que de ${theo}. Continuer quand même ?`)) return;
-        }
-
-        p.sold += qty;
-        p.realStock = Math.max(0, p.initStock - p.sold);
-
-        const total = p.sellPrice * qty;
-        const margin = (p.sellPrice - p.buyPrice) * qty;
-
-        state.transactions.unshift({
-            id: Date.now(),
-            date: nowStr(),
-            type: mode === 'Crédit' ? 'CRÉDIT' : 'VENTE',
-            detail: `${p.name} (x${qty})`,
-            client,
-            phone,
-            mode,
-            amount: total,
-            margin: margin,
-            productId: p.id,
-            qty: qty,
-            cancelled: false
-        });
-
-        document.getElementById('sale-qty').value = 1;
-        document.getElementById('sale-client').value = '';
-        document.getElementById('sale-phone').value = '';
-        saveState();
-        renderAll();
-    }
-
-    function recordExpense() {
-        const motif = document.getElementById('exp-motif').value.trim();
-        const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
-        if (!motif || amount <= 0) return alert('Saisissez un motif et un montant valide.');
-
-        state.transactions.unshift({
-            id: Date.now(),
-            date: nowStr(),
-            type: 'DÉPENSE',
-            detail: motif,
-            client: 'Boutique',
-            mode: 'Caisse',
-            amount: amount,
-            margin: 0,
-            cancelled: false
-        });
-
-        document.getElementById('exp-motif').value = '';
-        document.getElementById('exp-amount').value = '';
-        saveState();
-        renderAll();
-    }
-
-    function settleCredit(txId) {
-        const tx = state.transactions.find(t => t.id === txId);
-        if (!tx || tx.type !== 'CRÉDIT' || tx.cancelled) return;
-        const payMode = prompt('Mode de règlement du crédit (Cash, MTN MoMo, Orange Money) :', 'Cash');
-        if (!payMode) return;
-        tx.type = 'VENTE';
-        tx.mode = payMode + ' (Crédit soldé)';
-        saveState();
-        renderAll();
-    }
-
-    function cancelTransaction(txId) {
-        const tx = state.transactions.find(t => t.id === txId);
-        if (!tx || tx.cancelled) return;
-
-        if (!isPatronUnlocked) {
-            const entered = prompt('🔒 Action protégée : entrez le Code PIN du Patron pour annuler cette ligne :');
-            if (entered !== state.pin) {
-                if (entered !== null) alert('Code PIN incorrect ! Annulation refusée.');
-                return;
-            }
-        }
-
-        if (!confirm(`Confirmer l'annulation de : ${tx.detail} (${tx.type}) ?
-Le stock et la caisse seront automatiquement corrigés.`)) return;
-
-        if ((tx.type === 'VENTE' || tx.type === 'CRÉDIT') && tx.productId) {
-            const p = state.products.find(x => x.id === tx.productId);
-            if (p) {
-                p.sold = Math.max(0, p.sold - tx.qty);
-                p.realStock = Math.max(0, p.initStock - p.sold);
-            }
-        } else if ((tx.type === 'ARRIVAGE PATRON' || tx.type === 'ARRIVAGE EMPLOYÉ') && tx.productId) {
-            const p = state.products.find(x => x.id === tx.productId);
-            if (p) {
-                p.initStock = Math.max(0, p.initStock - tx.qty);
-                p.realStock = Math.max(0, p.initStock - p.sold);
-            }
-        }
-
+    if (cancelId) {
+      var pinCheck = isPatron ? state.pin : prompt("Code PIN Patron requis pour annuler cette operation :");
+      if (pinCheck !== state.pin) {
+        if (pinCheck !== null) alert("Code PIN Patron incorrect.");
+        return;
+      }
+      var tx = state.transactions.find(function(x) { return x.id === Number(cancelId); });
+      if (tx && !tx.cancelled) {
         tx.cancelled = true;
-        tx.type = 'ANNULATION (Validée Patron)';
+        if (tx.type === "Vente") {
+          var p = state.products.find(function(x) { return x.id === tx.productId; });
+          if (p) {
+            p.sold = Math.max(0, p.sold - tx.qty);
+            p.realStock = p.initStock - p.sold;
+          }
+        } else if (tx.type === "Arrivage") {
+          var p2 = state.products.find(function(x) { return x.id === tx.productId; });
+          if (p2) {
+            p2.initStock = Math.max(p2.sold, p2.initStock - tx.qty);
+            p2.realStock = p2.initStock - p2.sold;
+          }
+        }
         saveState();
         renderAll();
+      }
     }
+  });
 
-    function sendWhatsAppReceipt(txId) {
-        const tx = state.transactions.find(t => t.id === txId);
-        if (!tx) return;
-        const msg = `*REÇU OFFICIEL - ${state.shopName}*
-📅 Date : ${tx.date}
-📦 Détail : ${tx.detail}
-👤 Client : ${tx.client}
-💳 Paiement : ${tx.mode}
-💰 Total : *${formatFCFA(tx.amount)}*
-Merci pour votre confiance !`;
-        const phone = tx.phone ? tx.phone.replace(/\D/g, '') : '';
-        const url = phone ? `https://wa.me/237${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-        window.open(url, '_blank');
+  document.getElementById("btn-open-new-prod").addEventListener("click", function() {
+    document.getElementById("modal-product").style.display = "flex";
+  });
+  document.getElementById("btn-close-prod").addEventListener("click", function() {
+    document.getElementById("modal-product").style.display = "none";
+  });
+  document.getElementById("btn-save-prod").addEventListener("click", function() {
+    var name = document.getElementById("prod-name").value.trim();
+    var buy = Number(document.getElementById("prod-buy").value);
+    var sell = Number(document.getElementById("prod-sell").value);
+    var qty = Number(document.getElementById("prod-qty").value);
+    if (!name || sell <= 0 || qty < 0) {
+      alert("Veuillez remplir correctement les champs.");
+      return;
     }
+    state.products.push({
+      id: Date.now(),
+      name: name,
+      buyPrice: buy,
+      sellPrice: sell,
+      initStock: qty,
+      sold: 0,
+      realStock: qty
+    });
+    document.getElementById("prod-name").value = "";
+    document.getElementById("prod-buy").value = "";
+    document.getElementById("prod-sell").value = "";
+    document.getElementById("prod-qty").value = "";
+    document.getElementById("modal-product").style.display = "none";
+    saveState();
+    renderAll();
+  });
 
-    function renderAll() {
-        document.getElementById('shop-name-display').textContent = state.shopName;
-        const btnPatron = document.getElementById('btn-patron');
-        if (isPatronUnlocked) {
-            btnPatron.textContent = '🔓 Mode Patron (Actif - Verrouiller)';
-            btnPatron.className = 'btn-top btn-patron-unlocked';
-        } else {
-            btnPatron.textContent = '🔒 Mode Patron (Verrouillé)';
-            btnPatron.className = 'btn-top btn-patron-locked';
+  document.getElementById("btn-fill-real").addEventListener("click", function() {
+    state.products.forEach(function(p) {
+      p.realStock = p.initStock - p.sold;
+    });
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById("btn-rollover").addEventListener("click", function() {
+    if (!confirm("Reporter le Stock Reel comme nouveau Stock Initial du mois suivant et remettre les ventes a zero ?")) return;
+    state.products.forEach(function(p) {
+      var theo = p.initStock - p.sold;
+      var real = (typeof p.realStock === "number") ? p.realStock : theo;
+      p.initStock = real;
+      p.sold = 0;
+      p.realStock = real;
+    });
+    state.transactions = [];
+    saveState();
+    renderAll();
+  });
+
+  document.getElementById("btn-backup-open").addEventListener("click", function() {
+    document.getElementById("modal-backup").style.display = "flex";
+  });
+  document.getElementById("btn-close-backup").addEventListener("click", function() {
+    document.getElementById("modal-backup").style.display = "none";
+  });
+  document.getElementById("btn-download-json").addEventListener("click", function() {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Sauvegarde_" + state.shopName.replace(/\s+/g, "_") + ".json";
+    a.click();
+  });
+  document.getElementById("restore-file").addEventListener("change", function(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        var obj = JSON.parse(evt.target.result);
+        if (obj && Array.isArray(obj.products)) {
+          state = obj;
+          saveState();
+          renderAll();
+          document.getElementById("modal-backup").style.display = "none";
+          alert("Sauvegarde restauree avec succes !");
         }
+      } catch (err) {
+        alert("Fichier invalide.");
+      }
+    };
+    reader.readAsText(file);
+  });
 
-        // Calculs KPI
-        let sales = 0, credits = 0, expenses = 0, grossMargin = 0;
-        state.transactions.forEach(t => {
-            if (t.cancelled) return;
-            if (t.type === 'VENTE') {
-                sales += t.amount;
-                grossMargin += (t.margin || 0);
-            } else if (t.type === 'CRÉDIT') {
-                credits += t.amount;
-            } else if (t.type === 'DÉPENSE') {
-                expenses += t.amount;
-            }
-        });
-        const cash = sales - expenses;
-        const netProfit = grossMargin - expenses;
-
-        let stockValAchat = 0;
-        state.products.forEach(p => {
-            stockValAchat += p.realStock * p.buyPrice;
-        });
-        const bfr = stockValAchat + credits;
-
-        document.getElementById('kpi-sales').textContent = formatFCFA(sales);
-        document.getElementById('kpi-credits').textContent = formatFCFA(credits);
-        document.getElementById('kpi-expenses').textContent = formatFCFA(expenses);
-        document.getElementById('kpi-cash').textContent = formatFCFA(cash);
-
-        if (isPatronUnlocked) {
-            document.getElementById('kpi-profit').textContent = formatFCFA(netProfit);
-            document.getElementById('kpi-profit-sub').textContent = `Marge brute (${formatFCFA(grossMargin)}) − Dépenses`;
-            document.getElementById('kpi-stock-val').textContent = formatFCFA(stockValAchat);
-            document.getElementById('kpi-bfr-sub').textContent = `BFR (Stock + Crédits) : ${formatFCFA(bfr)}`;
-        } else {
-            document.getElementById('kpi-profit').textContent = '******';
-            document.getElementById('kpi-profit-sub').textContent = 'Déverrouiller Mode Patron';
-            document.getElementById('kpi-stock-val').textContent = '******';
-            document.getElementById('kpi-bfr-sub').textContent = 'FR / BFR réservé au Patron';
-        }
-
-        // Select produits
-        const sel = document.getElementById('sale-product');
-        const currentVal = sel.value;
-        sel.innerHTML = state.products.map(p => `<option value="${p.id}">${p.name} — ${formatFCFA(p.sellPrice)} (Dispo: ${p.initStock - p.sold})</option>`).join('');
-        if (currentVal) sel.value = currentVal;
-
-        // Tableau Inventaire
-        const invBody = document.getElementById('inventory-body');
-        invBody.innerHTML = state.products.map(p => {
-            const theo = p.initStock - p.sold;
-            const diff = p.realStock - theo;
-            const diffVal = diff * p.buyPrice;
-            let badge = `<span class="badge-ok">OK (0)</span>`;
-            if (diff < 0) badge = `<span class="badge-loss">Manquant (${diff})</span>`;
-            if (diff > 0) badge = `<span class="badge-plus">Surplus (+${diff})</span>`;
-
-            return `<tr>
-                <td><strong>${p.name}</strong></td>
-                <td>${isPatronUnlocked ? formatFCFA(p.buyPrice) : '******'}</td>
-                <td><strong>${formatFCFA(p.sellPrice)}</strong></td>
-                <td>
-                    <div class="qty-ctrl">
-                        <button class="btn-qty" onclick="adjustInitStock(${p.id}, -1)">-1</button>
-                        <strong>${p.initStock}</strong>
-                        <button class="btn-qty" onclick="adjustInitStock(${p.id}, 1)">+1</button>
-                    </div>
-                </td>
-                <td><button class="btn-arrivage" onclick="addArrivage(${p.id})">➕ Arrivage</button></td>
-                <td>${p.sold}</td>
-                <td><strong>${theo}</strong></td>
-                <td><input type="number" class="input-real" value="${p.realStock}" onchange="updateRealStock(${p.id}, this.value)"></td>
-                <td>${badge}</td>
-                <td>${isPatronUnlocked ? formatFCFA(diffVal) : '******'}</td>
-                <td><button class="btn-del" onclick="deleteProduct(${p.id})">Sup</button></td>
-            </tr>`;
-        }).join('');
-
-        // Journal
-        const jBody = document.getElementById('journal-body');
-        if (state.transactions.length === 0) {
-            jBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#6b7280;">Aucune opération enregistrée sur cette période.</td></tr>`;
-        } else {
-            jBody.innerHTML = state.transactions.map(t => {
-                let tagClass = 'tag-vente';
-                if (t.type === 'CRÉDIT') tagClass = 'tag-credit';
-                else if (t.type === 'DÉPENSE') tagClass = 'tag-depense';
-                else if (t.type === 'ARRIVAGE PATRON') tagClass = 'tag-arr-patron';
-                else if (t.type === 'ARRIVAGE EMPLOYÉ') tagClass = 'tag-arr-emp';
-                else if (t.cancelled) tagClass = 'tag-annul';
-
-                let amtText = formatFCFA(t.amount);
-                if (t.type === 'DÉPENSE') amtText = '-' + amtText;
-                else if (t.type.startsWith('ARRIVAGE')) amtText = 'Entrée Stock';
-                if (t.cancelled) amtText = `<s>${amtText}</s>`;
-
-                let actions = '';
-                if (!t.cancelled && (t.type === 'VENTE' || t.type === 'CRÉDIT')) {
-                    actions += `<button class="btn-wa" onclick="sendWhatsAppReceipt(${t.id})">Reçu WhatsApp</button>`;
-                }
-                if (!t.cancelled && t.type === 'CRÉDIT') {
-                    actions += `<button class="btn-settle" onclick="settleCredit(${t.id})">Solder</button>`;
-                }
-                if (!t.cancelled) {
-                    actions += `<button class="btn-cancel-tx" onclick="cancelTransaction(${t.id})">Annuler</button>`;
-                }
-
-                return `<tr style="${t.cancelled ? 'opacity:0.65; background:#fef2f2;' : ''}">
-                    <td>${t.date}</td>
-                    <td><span class="tag-type ${tagClass}">${t.type}</span></td>
-                    <td><strong>${t.detail}</strong></td>
-                    <td>${t.client}</td>
-                    <td>${t.mode}</td>
-                    <td><strong>${amtText}</strong></td>
-                    <td>${actions}</td>
-                </tr>`;
-            }).join('');
-        }
+  document.getElementById("btn-reset-all").addEventListener("click", function() {
+    if (confirm("Tout reinitialiser a zero ?")) {
+      state.products = [];
+      state.transactions = [];
+      saveState();
+      renderAll();
     }
+  });
 
-    function getReportData() {
-        let sales = 0, credits = 0, expenses = 0, grossMargin = 0;
-        state.transactions.forEach(t => {
-            if (t.cancelled) return;
-            if (t.type === 'VENTE') { sales += t.amount; grossMargin += (t.margin || 0); }
-            else if (t.type === 'CRÉDIT') credits += t.amount;
-            else if (t.type === 'DÉPENSE') expenses += t.amount;
-        });
-        const cash = sales - expenses;
-        const netProfit = grossMargin - expenses;
-        let stockValAchat = 0;
-        state.products.forEach(p => { stockValAchat += p.realStock * p.buyPrice; });
-        const bfr = stockValAchat + credits;
-        return { sales, credits, expenses, cash, netProfit, stockValAchat, bfr };
-    }
+  function buildReportHTML() {
+    var salesTotal = 0, creditsTotal = 0, expensesTotal = 0, grossMargin = 0;
+    state.transactions.forEach(function(t) {
+      if (t.cancelled) return;
+      if (t.type === "Vente") {
+        if (t.mode === "Credit") creditsTotal += t.amount;
+        else salesTotal += t.amount;
+        grossMargin += (t.margin || 0);
+      } else if (t.type === "Depense") {
+        expensesTotal += t.amount;
+      }
+    });
+    var cashBalance = salesTotal - expensesTotal;
+    var netProfit = grossMargin - expensesTotal;
 
-    function exportPDF() {
-        const d = getReportData();
-        const invRows = state.products.map(p => {
-            const theo = p.initStock - p.sold;
-            const diff = p.realStock - theo;
-            const diffColor = diff < 0 ? '#dc2626' : (diff > 0 ? '#2563eb' : '#166534');
-            return `<tr>
-                <td style="padding:7px; border:1px solid #d1d5db;">${p.name}</td>
-                <td style="padding:7px; border:1px solid #d1d5db;">${isPatronUnlocked ? formatFCFA(p.buyPrice) : '******'}</td>
-                <td style="padding:7px; border:1px solid #d1d5db;">${formatFCFA(p.sellPrice)}</td>
-                <td style="padding:7px; border:1px solid #d1d5db; text-align:center;">${p.initStock}</td>
-                <td style="padding:7px; border:1px solid #d1d5db; text-align:center;">${p.sold}</td>
-                <td style="padding:7px; border:1px solid #d1d5db; text-align:center;">${theo}</td>
-                <td style="padding:7px; border:1px solid #d1d5db; text-align:center; font-weight:bold;">${p.realStock}</td>
-                <td style="padding:7px; border:1px solid #d1d5db; text-align:center; font-weight:bold; color:${diffColor};">${diff}</td>
-            </tr>`;
-        }).join('');
+    var invRows = state.products.map(function(p) {
+      var theo = p.initStock - p.sold;
+      var real = (typeof p.realStock === "number") ? p.realStock : theo;
+      var diff = real - theo;
+      var color = diff < 0 ? "#dc2626" : (diff > 0 ? "#2563eb" : "#065f46");
+      return "<tr>" +
+        "<td>" + p.name + "</td>" +
+        "<td>" + (isPatron ? formatMoney(p.buyPrice) : "******") + "</td>" +
+        "<td>" + formatMoney(p.sellPrice) + "</td>" +
+        "<td>" + p.initStock + "</td>" +
+        "<td>" + p.sold + "</td>" +
+        "<td>" + theo + "</td>" +
+        "<td>" + real + "</td>" +
+        '<td style="color:' + color + ';font-weight:bold;">' + diff + "</td>" +
+      "</tr>";
+    }).join("");
 
-        const txRows = state.transactions.length === 0
-            ? `<tr><td colspan="6" style="padding:8px; border:1px solid #d1d5db; text-align:center;">Aucune opération enregistrée.</td></tr>`
-            : state.transactions.map(t => {
-                const bg = t.cancelled ? '#fef2f2' : (t.type === 'ARRIVAGE EMPLOYÉ' ? '#fff7ed' : '#ffffff');
-                const amt = t.type.startsWith('ARRIVAGE') ? 'Entrée Stock' : (t.type === 'DÉPENSE' ? '-' + formatFCFA(t.amount) : formatFCFA(t.amount));
-                return `<tr style="background:${bg};">
-                    <td style="padding:6px; border:1px solid #d1d5db;">${t.date}</td>
-                    <td style="padding:6px; border:1px solid #d1d5db; font-weight:bold;">${t.type}</td>
-                    <td style="padding:6px; border:1px solid #d1d5db;">${t.detail}</td>
-                    <td style="padding:6px; border:1px solid #d1d5db;">${t.client}</td>
-                    <td style="padding:6px; border:1px solid #d1d5db;">${t.mode}</td>
-                    <td style="padding:6px; border:1px solid #d1d5db; font-weight:bold;">${amt}</td>
-                </tr>`;
-            }).join('');
+    var txRows = state.transactions.map(function(t) {
+      var st = t.cancelled ? "ANNULEE" : t.type;
+      var amt = t.type === "Arrivage" ? "+" + t.qty + " u." : formatMoney(t.amount);
+      return "<tr>" +
+        "<td>" + t.date + "</td>" +
+        "<td>" + st + "</td>" +
+        "<td>" + t.detail + "</td>" +
+        "<td>" + (t.client || "-") + "</td>" +
+        "<td>" + (t.mode || "-") + "</td>" +
+        "<td>" + amt + "</td>" +
+      "</tr>";
+    }).join("");
 
-        const printArea = document.getElementById('print-area');
-        printArea.innerHTML = `
-            <div style="background:#065f46; color:white; padding:14px; border-radius:8px; margin-bottom:14px;">
-                <h2 style="margin:0;">BILAN COMPTABLE & INVENTAIRE — ${state.shopName}</h2>
-                <p style="margin:4px 0 0; font-size:12px;">Date d'édition : ${nowStr()} | Généré par KmerCaisse Pro</p>
-            </div>
-            <h3 style="color:#065f46; margin-bottom:6px;">1. Synthèse Financière & Trésorerie</h3>
-            <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:12px;">
-                <tr style="background:#ecfdf5;">
-                    <th style="padding:7px; border:1px solid #d1d5db; text-align:left;">Indicateur</th>
-                    <th style="padding:7px; border:1px solid #d1d5db; text-align:left;">Montant</th>
-                </tr>
-                <tr><td style="padding:6px; border:1px solid #d1d5db;">Ventes Encaissées</td><td style="padding:6px; border:1px solid #d1d5db; font-weight:bold;">${formatFCFA(d.sales)}</td></tr>
-                <tr><td style="padding:6px; border:1px solid #d1d5db;">Crédits Clients (À recouvrer)</td><td style="padding:6px; border:1px solid #d1d5db; font-weight:bold;">${formatFCFA(d.credits)}</td></tr>
-                <tr><td style="padding:6px; border:1px solid #d1d5db;">Dépenses / Sorties Caisse</td><td style="padding:6px; border:1px solid #d1d5db; font-weight:bold; color:#dc2626;">${formatFCFA(d.expenses)}</td></tr>
-                <tr style="background:#f0fdf4;"><td style="padding:6px; border:1px solid #d1d5db; font-weight:bold;">Trésorerie Réelle en Caisse</td><td style="padding:6px; border:1px solid #d1d5db; font-weight:bold; color:#065f46;">${formatFCFA(d.cash)}</td></tr>
-                <tr><td style="padding:6px; border:1px solid #d1d5db;">Bénéfice Net Patron</td><td style="padding:6px; border:1px solid #d1d5db; font-weight:bold;">${isPatronUnlocked ? formatFCFA(d.netProfit) : '****** (Verrouillé)'}</td></tr>
-                <tr><td style="padding:6px; border:1px solid #d1d5db;">Valeur Stock (Achat) / BFR</td><td style="padding:6px; border:1px solid #d1d5db; font-weight:bold;">${isPatronUnlocked ? formatFCFA(d.stockValAchat) + ' / BFR: ' + formatFCFA(d.bfr) : '****** (Verrouillé)'}</td></tr>
-            </table>
+    return '<div style="font-family:Arial,sans-serif;padding:20px;">' +
+      '<h2 style="background:#065f46;color:#fff;padding:12px;">BILAN COMPTABLE & INVENTAIRE - ' + state.shopName + '</h2>' +
+      "<p><strong>Date d edition :</strong> " + nowString() + "</p>" +
+      '<h3 style="color:#065f46;">1. Synthese Financiere & Tresorerie</h3>' +
+      '<table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;margin-bottom:16px;">' +
+        '<tr style="background:#065f46;color:#fff;"><th>Indicateur</th><th>Montant</th></tr>' +
+        "<tr><td>Ventes Encaissees</td><td><strong>" + formatMoney(salesTotal) + "</strong></td></tr>" +
+        "<tr><td>Credits Clients</td><td>" + formatMoney(creditsTotal) + "</td></tr>" +
+        "<tr><td>Depenses / Sorties Caisse</td><td>" + formatMoney(expensesTotal) + "</td></tr>" +
+        "<tr><td>Tresorerie Reelle en Caisse</td><td><strong>" + formatMoney(cashBalance) + "</strong></td></tr>" +
+        "<tr><td>Benefice Net Patron</td><td><strong>" + (isPatron ? formatMoney(netProfit) : "******") + "</strong></td></tr>" +
+      "</table>" +
+      '<h3 style="color:#065f46;">2. Etat d Inventaire (Stock Theorique vs Stock Reel)</h3>' +
+      '<table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;margin-bottom:16px;">' +
+        '<tr style="background:#065f46;color:#fff;"><th>Article</th><th>Prix Achat</th><th>Prix Vente</th><th>Init</th><th>Vendu</th><th>Stock Theo</th><th>Stock Reel</th><th>Ecart</th></tr>' +
+        invRows +
+      "</table>" +
+      '<h3 style="color:#065f46;">3. Journal Chronologique des Operations</h3>' +
+      '<table border="1" cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;">' +
+        '<tr style="background:#065f46;color:#fff;"><th>Date & Heure</th><th>Type</th><th>Detail</th><th>Client / Info</th><th>Mode</th><th>Montant</th></tr>' +
+        (txRows || '<tr><td colspan="6">Aucune operation enregistree.</td></tr>') +
+      "</table>" +
+    "</div>";
+  }
 
-            <h3 style="color:#065f46; margin-bottom:6px;">2. État d'Inventaire (Stock Théorique vs Stock Réel)</h3>
-            <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:12px;">
-                <tr style="background:#065f46; color:white;">
-                    <th style="padding:7px; border:1px solid #d1d5db;">Article</th>
-                    <th style="padding:7px; border:1px solid #d1d5db;">Prix Achat</th>
-                    <th style="padding:7px; border:1px solid #d1d5db;">Prix Vente</th>
-                    <th style="padding:7px; border:1px solid #d1d5db;">Stock Init</th>
-                    <th style="padding:7px; border:1px solid #d1d5db;">Vendu</th>
-                    <th style="padding:7px; border:1px solid #d1d5db;">Stock Théo</th>
-                    <th style="padding:7px; border:1px solid #d1d5db;">Stock Réel</th>
-                    <th style="padding:7px; border:1px solid #d1d5db;">Écart</th>
-                </tr>
-                ${invRows}
-            </table>
+  document.getElementById("btn-export-pdf").addEventListener("click", function() {
+    var area = document.getElementById("print-area");
+    area.innerHTML = buildReportHTML();
+    area.style.display = "block";
+    window.print();
+    area.style.display = "none";
+  });
 
-            <h3 style="color:#065f46; margin-bottom:6px;">3. Journal Chronologique des Opérations (Ventes, Arrivages, Crédits & Dépenses)</h3>
-            <table style="width:100%; border-collapse:collapse; font-size:11px;">
-                <tr style="background:#065f46; color:white;">
-                    <th style="padding:6px; border:1px solid #d1d5db;">Date & Heure</th>
-                    <th style="padding:6px; border:1px solid #d1d5db;">Type</th>
-                    <th style="padding:6px; border:1px solid #d1d5db;">Détail / Article</th>
-                    <th style="padding:6px; border:1px solid #d1d5db;">Client / Auteur</th>
-                    <th style="padding:6px; border:1px solid #d1d5db;">Mode</th>
-                    <th style="padding:6px; border:1px solid #d1d5db;">Montant</th>
-                </tr>
-                ${txRows}
-            </table>
-        `;
-        window.print();
-    }
+  document.getElementById("btn-export-excel").addEventListener("click", function() {
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body>' +
+               buildReportHTML() + "</body></html>";
+    var blob = new Blob([html], { type: "application/vnd.ms-excel" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Bilan_" + state.shopName.replace(/\s+/g, "_") + ".xls";
+    a.click();
+  });
 
-    function exportExcel() {
-        const d = getReportData();
-        const invRows = state.products.map(p => {
-            const theo = p.initStock - p.sold;
-            const diff = p.realStock - theo;
-            const diffColor = diff < 0 ? '#dc2626' : (diff > 0 ? '#2563eb' : '#166534');
-            return `<tr>
-                <td>${p.name}</td>
-                <td>${isPatronUnlocked ? p.buyPrice : '******'}</td>
-                <td>${p.sellPrice}</td>
-                <td>${p.initStock}</td>
-                <td>${p.sold}</td>
-                <td>${theo}</td>
-                <td><b>${p.realStock}</b></td>
-                <td style="color:${diffColor}; font-weight:bold;">${diff}</td>
-            </tr>`;
-        }).join('');
-
-        const txRows = state.transactions.length === 0
-            ? `<tr><td colspan="6">Aucune opération enregistrée sur cette période.</td></tr>`
-            : state.transactions.map(t => {
-                const bg = t.cancelled ? '#fef2f2' : (t.type === 'ARRIVAGE EMPLOYÉ' ? '#fff7ed' : '#ffffff');
-                const amt = t.type.startsWith('ARRIVAGE') ? 'Entrée Stock' : (t.type === 'DÉPENSE' ? -t.amount : t.amount);
-                return `<tr style="background:${bg};">
-                    <td>${t.date}</td>
-                    <td><b>${t.type}</b></td>
-                    <td>${t.detail}</td>
-                    <td>${t.client}</td>
-                    <td>${t.mode}</td>
-                    <td><b>${amt}</b></td>
-                </tr>`;
-            }).join('');
-
-        const html = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-        <head><meta charset="utf-8"></head>
-        <body>
-            <table border="1" style="border-collapse:collapse; font-family:Arial, sans-serif;">
-                <tr><td colspan="8" style="background:#065f46; color:#ffffff; font-size:16px; font-weight:bold; padding:10px;">BILAN COMPTABLE & INVENTAIRE — ${state.shopName} (${nowStr()})</td></tr>
-                <tr><td colspan="8"></td></tr>
-                <tr><td colspan="3" style="background:#047857; color:#ffffff; font-weight:bold;">1. Synthèse Financière & Trésorerie</td></tr>
-                <tr style="background:#ecfdf5; font-weight:bold;"><td>Indicateur</td><td>Montant</td><td>Détail / Formule</td></tr>
-                <tr><td>Ventes Encaissées</td><td><b>${formatFCFA(d.sales)}</b></td><td>Cash + MTN MoMo + Orange Money</td></tr>
-                <tr><td>Crédits Clients (À recouvrer)</td><td><b>${formatFCFA(d.credits)}</b></td><td>Ventes à crédit non soldées</td></tr>
-                <tr><td>Dépenses / Sorties Caisse</td><td style="color:#dc2626;"><b>${formatFCFA(d.expenses)}</b></td><td>Sorties de caisse enregistrées</td></tr>
-                <tr style="background:#f0fdf4;"><td><b>Trésorerie Réelle en Caisse</b></td><td style="color:#065f46;"><b>${formatFCFA(d.cash)}</b></td><td>Ventes Encaissées − Dépenses</td></tr>
-                <tr><td>Bénéfice Net Patron</td><td><b>${isPatronUnlocked ? formatFCFA(d.netProfit) : '****** (Verrouillé)'}</b></td><td>Marge brute − Dépenses</td></tr>
-                <tr><td>Valeur du Stock Restant (Achat)</td><td><b>${isPatronUnlocked ? formatFCFA(d.stockValAchat) : '****** (Verrouillé)'}</b></td><td>BFR : ${isPatronUnlocked ? formatFCFA(d.bfr) : '******'}</td></tr>
-                <tr><td colspan="8"></td></tr>
-                <tr><td colspan="8" style="background:#047857; color:#ffffff; font-weight:bold;">2. État d'Inventaire (Stock Théorique vs Stock Réel)</td></tr>
-                <tr style="background:#065f46; color:#ffffff; font-weight:bold;">
-                    <td>Article</td><td>Prix Achat</td><td>Prix Vente</td><td>Stock Init</td><td>Vendu</td><td>Stock Théo (=Init-Vendu)</td><td>Stock Réel</td><td>Écart (=Réel-Théo)</td>
-                </tr>
-                ${invRows}
-                <tr><td colspan="8"></td></tr>
-                <tr><td colspan="6" style="background:#047857; color:#ffffff; font-weight:bold;">3. Journal Chronologique des Opérations (Ventes, Arrivages, Crédits & Dépenses)</td></tr>
-                <tr style="background:#065f46; color:#ffffff; font-weight:bold;">
-                    <td>Date & Heure</td><td>Type</td><td>Détail / Article</td><td>Client / Auteur</td><td>Mode</td><td>Montant</td>
-                </tr>
-                ${txRows}
-            </table>
-        </body></html>`;
-
-        const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        const today = new Date().toISOString().slice(0, 10);
-        a.download = `Bilan_${state.shopName.replace(/\s+/g, '_')}_${today}.xls`;
-        a.click();
-    }
-
-    function openBackupModal() {
-        document.getElementById('modal-backup').style.display = 'flex';
-    }
-
-    function downloadBackup() {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        const today = new Date().toISOString().slice(0, 10);
-        a.download = `Sauvegarde_${state.shopName.replace(/\s+/g, '_')}_${today}.json`;
-        a.click();
-    }
-
-    function restoreBackup(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            try {
-                const data = JSON.parse(e.target.result);
-                if (data && data.products) {
-                    state = data;
-                    saveState();
-                    renderAll();
-                    closeModal('modal-backup');
-                    alert('✅ Sauvegarde restaurée avec succès !');
-                } else {
-                    alert('Fichier de sauvegarde invalide.');
-                }
-            } catch (err) {
-                alert('Erreur de lecture du fichier.');
-            }
-        };
-        reader.readAsText(file);
-    }
-
-    function resetAllData() {
-        if (!isPatronUnlocked) return alert('🔒 Déverrouillez d’abord le Mode Patron pour réinitialiser.');
-        if (!confirm('⚠️ Attention : toutes les ventes, dépenses et articles seront remis à zéro. Continuer ?')) return;
-        state.products = [];
-        state.transactions = [];
-        saveState();
-        closeModal('modal-backup');
-        renderAll();
-    }
-
-    loadState();
+  checkInitialLicense();
+})();
 </script>
 </body>
 </html>
